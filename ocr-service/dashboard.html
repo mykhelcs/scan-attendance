@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACLC Attendance Server Dashboard</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 20px; background: #0f172a; color: #f8fafc; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 18px 20px; border: 1px solid #334155; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; color: #e2e8f0; }
+    .muted { color: #94a3b8; font-size: 0.88rem; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge-active { background: #14532d; color: #86efac; border: 1px solid #22c55e; }
+    .badge-warn { background: #713f12; color: #fde047; border: 1px solid #eab308; }
+    .badge-info { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+    input, select, button { font-size: 0.92rem; border-radius: 10px; border: 1px solid #475569; padding: 9px 12px; background: #0f172a; color: #f8fafc; }
+    button { border: 0; cursor: pointer; font-weight: 600; background: #2563eb; color: #fff; }
+    button:hover { background: #1d4ed8; }
+    button.green { background: #16a34a; }
+    button.green:hover { background: #15803d; }
+    button.amber { background: #d97706; }
+    button.amber:hover { background: #b45309; }
+    button.gray { background: #334155; }
+    button.gray:hover { background: #475569; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .stat { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; }
+    .stat .val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; background: #0f172a; position: sticky; top: 0; }
+    tr:hover td { background: rgba(51, 65, 85, 0.35); }
+    .table-wrap { max-height: 460px; overflow: auto; border: 1px solid #334155; border-radius: 10px; }
+    .toast { padding: 10px 14px; border-radius: 10px; display: none; font-size: 0.9rem; }
+    .toast.ok { background: #14532d; border: 1px solid #22c55e; display: block; }
+    .toast.err { background: #7f1d1d; border: 1px solid #ef4444; display: block; }
+    .search-results { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .search-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; }
+    code { background: #0f172a; padding: 2px 6px; border-radius: 6px; border: 1px solid #334155; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card row">
+      <div>
+        <h1>ACLC Attendance Server Dashboard</h1>
+        <div class="muted" style="margin-top:4px;">
+          Phone Scanner URL: <code id="phoneUrl">http://192.168.137.1:5678/webhook/scanner</code>
+        </div>
+      </div>
+      <div class="row">
+        <span id="activeEventBadge" class="badge badge-active">Active: Loading...</span>
+        <label class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="autoRefresh" type="checkbox" checked /> Auto-refresh (5s)
+        </label>
+        <button class="gray" type="button" onclick="refreshAll()">Refresh</button>
+        <a href="/guide" style="text-decoration:none;"><button class="gray" type="button">Setup Guide</button></a>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="card">
+      <h2>1. Event Selection &amp; CSV File</h2>
+      <div class="row">
+        <div class="row" style="gap:8px;">
+          <select id="eventSelect" onchange="onSelectEvent()" style="min-width:240px;"></select>
+          <button id="activateBtn" class="green" type="button" onclick="activateSelectedEvent()">Set Active for Phones</button>
+          <button class="amber" type="button" onclick="downloadCsv()">Download .CSV</button>
+        </div>
+        <div class="row" style="gap:8px;">
+          <input id="newEventName" type="text" placeholder="New event name (e.g. CS Week Day 1)" style="min-width:250px;" />
+          <button type="button" onclick="createEvent()">+ Create &amp; Activate Event</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-top:10px;">
+        Event CSV File: <code id="csvPath">data/events/...</code>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Fast Time-Out (Search Surname or Student ID)</h2>
+      <div class="row" style="justify-content:flex-start;">
+        <input id="timeoutQuery" type="text" placeholder="Type surname, name, or ID (e.g. Baldevieso)..." oninput="debouncedSearchTimeout()" style="flex:1;min-width:240px;" />
+        <button class="gray" type="button" onclick="runTimeoutSearch()">Search</button>
+      </div>
+      <div id="timeoutResults" class="search-results"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <h2 style="margin:0;">3. Event Attendance Table</h2>
+        <input id="tableFilter" type="text" placeholder="Filter table..." oninput="renderTable()" style="min-width:220px;" />
+      </div>
+
+      <div class="stats" style="margin-bottom:12px;">
+        <div class="stat"><div class="muted">Total Checked In</div><div id="statTotal" class="val">0</div></div>
+        <div class="stat"><div class="muted">Timed Out</div><div id="statOut" class="val">0</div></div>
+        <div class="stat"><div class="muted">Pending Google Sync</div><div id="statPending" class="val">0</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Student Name</th>
+              <th>Course</th>
+              <th>Time In</th>
+              <th>Time Out</th>
+              <th>Google Sync</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="7" class="muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let events = [];
+    let selectedEventId = null;
+    let currentRows = [];
+    let searchTimer = null;
+
+    document.getElementById('phoneUrl').textContent =
+      window.location.protocol + '//' + window.location.hostname + ':5678/webhook/scanner';
+
+    function showToast(msg, ok = true) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + (ok ? 'ok' : 'err');
+      setTimeout(() => { el.className = 'toast'; }, 4000);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadEvents() {
+      const res = await fetch('/api/events');
+      const data = await res.json();
+      events = data.events || [];
+      const active = events.find((e) => e.is_active) || events[0];
+      if (active) {
+        document.getElementById('activeEventBadge').textContent = 'Active for Phones: ' + active.name;
+        if (!selectedEventId || !events.some((e) => e.id === selectedEventId)) {
+          selectedEventId = active.id;
+        }
+      }
+      const sel = document.getElementById('eventSelect');
+      sel.innerHTML = events.map((e) =>
+        `<option value="${e.id}">${esc(e.name)} (${e.attendee_count})${e.is_active ? ' [ACTIVE]' : ''}</option>`
+      ).join('');
+      if (selectedEventId) sel.value = String(selectedEventId);
+    }
+
+    async function loadAttendance() {
+      if (!selectedEventId) return;
+      const res = await fetch('/api/events/' + selectedEventId + '/attendance');
+      const data = await res.json();
+      currentRows = data.rows || [];
+      document.getElementById('csvPath').textContent = data.event.csv_relative_path;
+      document.getElementById('statTotal').textContent = data.summary.total;
+      document.getElementById('statOut').textContent = data.summary.timed_out;
+      document.getElementById('statPending').textContent = data.summary.pending_sync;
+      document.getElementById('activateBtn').style.display = data.event.is_active ? 'none' : 'inline-block';
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById('tableFilter').value.trim().toLowerCase();
+      const filtered = q
+        ? currentRows.filter((r) =>
+            r.student_id.toLowerCase().includes(q) ||
+            r.full_name.toLowerCase().includes(q) ||
+            r.course.toLowerCase().includes(q)
+          )
+        : currentRows;
+
+      const tbody = document.getElementById('tableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">No attendance records yet for this event.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r) => `
+        <tr>
+          <td><code>${esc(r.student_id)}</code></td>
+          <td>${esc(r.full_name)}</td>
+          <td>${esc(r.course)}</td>
+          <td>${esc(r.time_in)}</td>
+          <td>${r.time_out ? esc(r.time_out) : '<span class="muted">—</span>'}</td>
+          <td>${r.synced ? '<span class="badge badge-active">Synced</span>' : '<span class="badge badge-warn">Pending</span>'}</td>
+          <td>
+            ${r.time_out
+              ? '<span class="badge badge-info">Timed Out</span>'
+              : `<button class="amber" type="button" onclick="doTimeout('${esc(r.student_id)}')">Time Out</button>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function onSelectEvent() {
+      selectedEventId = Number(document.getElementById('eventSelect').value);
+      loadAttendance();
+      runTimeoutSearch();
+    }
+
+    async function createEvent() {
+      const input = document.getElementById('newEventName');
+      const name = input.value.trim();
+      if (!name) return showToast('Enter an event name first.', false);
+      const res = await fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, activate: true })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || 'Could not create event', false);
+      input.value = '';
+      selectedEventId = data.event.id;
+      showToast('Created & activated "' + data.event.name + '"');
+      await refreshAll();
+    }
+
+    async function activateSelectedEvent() {
+      if (!selectedEventId) return;
+      const res = await fetch('/api/events/' + selectedEventId + '/activate', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || 'Failed to activate event', false);
+      showToast('Phones now scan into "' + data.event.name + '"');
+      await refreshAll();
+    }
+
+    function downloadCsv() {
+      if (!selectedEventId) return;
+      window.location.href = '/api/events/' + selectedEventId + '/csv';
+    }
+
+    function debouncedSearchTimeout() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runTimeoutSearch, 180);
+    }
+
+    async function runTimeoutSearch() {
+      const box = document.getElementById('timeoutResults');
+      const q = document.getElementById('timeoutQuery').value.trim();
+      if (!selectedEventId || !q) {
+        box.innerHTML = '';
+        return;
+      }
+      const res = await fetch('/api/events/' + selectedEventId + '/search?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      const rows = data.rows || [];
+      if (!rows.length) {
+        box.innerHTML = '<div class="muted">No checked-in student matched "' + esc(q) + '".</div>';
+        return;
+      }
+      box.innerHTML = rows.map((r) => `
+        <div class="search-item">
+          <div>
+            <strong>${esc(r.full_name)}</strong> <span class="muted">(${esc(r.student_id)})</span><br />
+            <span class="muted">${esc(r.course)} &bull; In: ${esc(r.time_in)}</span>
+          </div>
+          <div>
+            ${r.time_out
+              ? `<span class="badge badge-info">Out: ${esc(r.time_out)}</span>`
+              : `<button class="amber" type="button" onclick="doTimeout('${esc(r.student_id)}')">Time Out</button>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function doTimeout(studentId) {
+      const res = await fetch('/api/timeout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_id: selectedEventId, student_id: studentId })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || 'Time out failed', false);
+      showToast((data.status === 'already_timed_out' ? 'Already timed out: ' : 'Timed out: ') + data.full_name + ' (' + data.time_out + ')');
+      await loadAttendance();
+      await runTimeoutSearch();
+    }
+
+    async function refreshAll() {
+      await loadEvents();
+      await loadAttendance();
+    }
+
+    refreshAll();
+    setInterval(() => {
+      if (document.getElementById('autoRefresh').checked) {
+        refreshAll();
+      }
+    }, 5000);
+  </script>
+</body>
+</html>

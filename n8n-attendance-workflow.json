@@ -1,0 +1,724 @@
+{
+  "name": "ACLC Scan Attendance",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "scanner",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook Scanner UI",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        120
+      ],
+      "webhookId": "aclc-scanner-ui"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <title>ACLC ID Attendance Scanner</title>\n  <style>\n    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }\n    body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; }\n    .card { width: 100%; max-width: 460px; background: #1e293b; border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }\n    h1 { margin: 0 0 4px; font-size: 1.3rem; }\n    .event-pill { display: inline-block; margin: 4px 0 14px; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #1e3a8a; color: #bfdbfe; border: 1px solid #3b82f6; }\n    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 16px; }\n    .tab { padding: 10px 6px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 600; cursor: pointer; font-size: 0.85rem; }\n    .tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }\n    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }\n    .mode-btn { padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 0.9rem; }\n    .mode-btn.in-active { background: #16a34a; color: #fff; border-color: #22c55e; }\n    .mode-btn.out-active { background: #d97706; color: #fff; border-color: #f59e0b; }\n    label.btn, button.btn { display: block; width: 100%; text-align: center; padding: 14px 18px; border: 0; border-radius: 12px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: 1rem; }\n    button.btn.amber { background: #d97706; margin-top: 10px; }\n    button.btn.gray { background: #334155; }\n    button.btn:disabled { opacity: 0.6; cursor: not-allowed; }\n    input[type=file] { display: none; }\n    #preview, #kioskVideo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; margin-top: 10px; background: #0f172a; border: 1px solid #334155; }\n    #preview { display: none; object-fit: contain; }\n    #liveStatus { margin-top: 12px; padding: 11px 13px; border-radius: 10px; display: none; font-size: 0.9rem; font-weight: 600; background: #1e3a8a; border: 1px solid #3b82f6; }\n    #liveStatus.lag { background: #713f12; border-color: #eab308; color: #fef08a; }\n    #result { margin-top: 12px; padding: 14px; border-radius: 12px; display: none; font-size: 0.95rem; line-height: 1.45; }\n    .ok { background: #14532d; border: 1px solid #22c55e; }\n    .warn { background: #713f12; border: 1px solid #eab308; }\n    .err { background: #7f1d1d; border: 1px solid #ef4444; }\n    .info-box { margin-top: 10px; padding: 12px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; font-size: 0.84rem; line-height: 1.45; }\n    #retryBtn, #scanNextBtn { margin-top: 12px; display: none; }\n    .kiosk-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }\n    .log-box { margin-top: 18px; border-top: 1px solid #334155; padding-top: 14px; }\n    .log-title { font-size: 0.85rem; color: #94a3b8; font-weight: 600; margin-bottom: 8px; }\n    .log-item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }\n    .badge { padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }\n    .b-ok { background: #14532d; color: #86efac; }\n    .b-warn { background: #713f12; color: #fde047; }\n    .b-err { background: #7f1d1d; color: #fca5a5; }\n    input.search { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem; }\n    .to-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }\n    .to-item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }\n    .to-btn { padding: 8px 12px; border-radius: 8px; border: 0; background: #d97706; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }\n    .muted { color: #94a3b8; font-size: 0.82rem; }\n    code { background: #1e293b; padding: 2px 5px; border-radius: 5px; font-size: 0.8rem; word-break: break-all; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <h1>ACLC Attendance</h1>\n    <div id=\"eventPill\" class=\"event-pill\">Event: Loading...</div>\n\n    <div class=\"tabs\">\n      <button id=\"tabInBtn\" class=\"tab active\" type=\"button\">Time In</button>\n      <button id=\"tabOutBtn\" class=\"tab\" type=\"button\">Time Out</button>\n      <button id=\"tabKioskBtn\" class=\"tab\" type=\"button\">Kiosk Auto</button>\n    </div>\n\n    <div id=\"panelIn\">\n      <label id=\"pickLabel\" class=\"btn\" for=\"idPhoto\">Take / Upload ID Photo</label>\n      <input id=\"idPhoto\" type=\"file\" accept=\"image/*\" capture=\"environment\" />\n      <img id=\"preview\" alt=\"ID Preview\" />\n    </div>\n\n    <div id=\"panelOut\" style=\"display:none;\">\n      <input id=\"toSearch\" class=\"search\" type=\"text\" placeholder=\"Type surname, name, or ID...\" />\n      <div id=\"toStatus\" class=\"muted\" style=\"margin-top:8px;\"></div>\n      <div id=\"toList\" class=\"to-list\"></div>\n    </div>\n\n    <div id=\"panelKiosk\" style=\"display:none;\">\n      <div class=\"mode-switch\">\n        <button id=\"kioskInBtn\" class=\"mode-btn in-active\" type=\"button\">Auto Time-In</button>\n        <button id=\"kioskOutBtn\" class=\"mode-btn\" type=\"button\">Auto Time-Out</button>\n      </div>\n      <video id=\"kioskVideo\" autoplay playsinline muted></video>\n      <div id=\"kioskHint\" class=\"info-box\">Hold an ID steady in front of the camera to scan automatically.</div>\n      <div id=\"kioskHttpsWarn\" class=\"info-box\" style=\"display:none;border-color:#eab308;\"></div>\n      <div class=\"kiosk-controls\">\n        <button id=\"kioskToggleBtn\" class=\"btn gray\" type=\"button\">Pause Camera</button>\n        <button id=\"kioskSnapBtn\" class=\"btn\" type=\"button\">Snap Now</button>\n      </div>\n    </div>\n\n    <div id=\"liveStatus\"></div>\n    <div id=\"result\"></div>\n    <button id=\"retryBtn\" class=\"btn amber\" type=\"button\">Retry</button>\n    <button id=\"scanNextBtn\" class=\"btn\" type=\"button\">Scan Another ID</button>\n\n    <div id=\"logBox\" class=\"log-box\">\n      <div class=\"log-title\">Recent Scans (This Phone)</div>\n      <div id=\"scanLog\"><div class=\"muted\">No scans yet.</div></div>\n    </div>\n  </div>\n\n  <script>\n    const input = document.getElementById('idPhoto');\n    const pickLabel = document.getElementById('pickLabel');\n    const preview = document.getElementById('preview');\n    const liveStatus = document.getElementById('liveStatus');\n    const resultBox = document.getElementById('result');\n    const retryBtn = document.getElementById('retryBtn');\n    const scanNextBtn = document.getElementById('scanNextBtn');\n    const scanLogEl = document.getElementById('scanLog');\n    const logBox = document.getElementById('logBox');\n    const eventPill = document.getElementById('eventPill');\n\n    const tabInBtn = document.getElementById('tabInBtn');\n    const tabOutBtn = document.getElementById('tabOutBtn');\n    const tabKioskBtn = document.getElementById('tabKioskBtn');\n    const panelIn = document.getElementById('panelIn');\n    const panelOut = document.getElementById('panelOut');\n    const panelKiosk = document.getElementById('panelKiosk');\n\n    const toSearch = document.getElementById('toSearch');\n    const toStatus = document.getElementById('toStatus');\n    const toList = document.getElementById('toList');\n\n    const kioskInBtn = document.getElementById('kioskInBtn');\n    const kioskOutBtn = document.getElementById('kioskOutBtn');\n    const kioskVideo = document.getElementById('kioskVideo');\n    const kioskHint = document.getElementById('kioskHint');\n    const kioskHttpsWarn = document.getElementById('kioskHttpsWarn');\n    const kioskToggleBtn = document.getElementById('kioskToggleBtn');\n    const kioskSnapBtn = document.getElementById('kioskSnapBtn');\n\n    let lastPreparedBlob = null;\n    let lastMode = 'in';\n    let isSubmitting = false;\n    let tickTimer = null;\n    let toTimer = null;\n    const scanHistory = [];\n\n    // Kiosk state\n    let kioskMode = 'in';\n    let kioskStream = null;\n    let kioskLoop = null;\n    let kioskPaused = false;\n    let kioskState = 'IDLE'; // IDLE | SETTLING | COOLDOWN\n    let prevGray = null;\n    let stableFrames = 0;\n    let cooldownUntil = 0;\n    const motionCanvas = document.createElement('canvas');\n    motionCanvas.width = 64;\n    motionCanvas.height = 48;\n    const motionCtx = motionCanvas.getContext('2d', { willReadFrequently: true });\n\n    function esc(s) {\n      return String(s || '').replace(/[&<>\"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\n    }\n\n    function playTone(kind) {\n      try {\n        const Ctx = window.AudioContext || window.webkitAudioContext;\n        if (!Ctx) return;\n        const ctx = new Ctx();\n        const now = ctx.currentTime;\n        const notes = kind === 'ok' ? [880, 1175] : (kind === 'warn' ? [520, 520] : [260]);\n        notes.forEach((freq, i) => {\n          const osc = ctx.createOscillator();\n          const gain = ctx.createGain();\n          osc.frequency.value = freq;\n          osc.type = 'sine';\n          gain.gain.setValueAtTime(0.18, now + i * 0.11);\n          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.1);\n          osc.connect(gain);\n          gain.connect(ctx.destination);\n          osc.start(now + i * 0.11);\n          osc.stop(now + i * 0.11 + 0.1);\n        });\n      } catch {}\n    }\n\n    function addLog(tag, badgeClass, title, detail) {\n      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });\n      scanHistory.unshift({ tag, badgeClass, title, detail, now });\n      if (scanHistory.length > 10) scanHistory.pop();\n      scanLogEl.innerHTML = scanHistory.map((item) =>\n        '<div class=\"log-item\">' +\n          '<div><strong>' + esc(item.title) + '</strong><br><span class=\"muted\">' + esc(item.now + ' • ' + item.detail) + '</span></div>' +\n          '<span class=\"badge ' + item.badgeClass + '\">' + esc(item.tag) + '</span>' +\n        '</div>'\n      ).join('');\n    }\n\n    async function refreshActiveEventAndList() {\n      try {\n        const res = await fetch('/webhook/search-student?q=' + encodeURIComponent(toSearch.value.trim()));\n        const data = await res.json();\n        if (data.event && data.event.name) eventPill.textContent = 'Event: ' + data.event.name;\n        if (panelOut.style.display !== 'none') renderTimeoutRows(data.rows || []);\n      } catch {}\n    }\n\n    function switchTab(tab) {\n      tabInBtn.classList.toggle('active', tab === 'in');\n      tabOutBtn.classList.toggle('active', tab === 'out');\n      tabKioskBtn.classList.toggle('active', tab === 'kiosk');\n      panelIn.style.display = tab === 'in' ? 'block' : 'none';\n      panelOut.style.display = tab === 'out' ? 'block' : 'none';\n      panelKiosk.style.display = tab === 'kiosk' ? 'block' : 'none';\n      logBox.style.display = tab === 'out' ? 'none' : 'block';\n      resultBox.style.display = 'none';\n      retryBtn.style.display = 'none';\n      scanNextBtn.style.display = 'none';\n      if (tab === 'kiosk') {\n        startKioskCamera();\n      } else {\n        stopKioskCamera();\n      }\n      if (tab === 'out') runTimeoutSearch();\n    }\n\n    tabInBtn.addEventListener('click', () => switchTab('in'));\n    tabOutBtn.addEventListener('click', () => switchTab('out'));\n    tabKioskBtn.addEventListener('click', () => switchTab('kiosk'));\n\n    kioskInBtn.addEventListener('click', () => {\n      kioskMode = 'in';\n      kioskInBtn.className = 'mode-btn in-active';\n      kioskOutBtn.className = 'mode-btn';\n      kioskHint.textContent = 'Auto Time-In ready — hold an ID steady in front of the camera.';\n    });\n    kioskOutBtn.addEventListener('click', () => {\n      kioskMode = 'out';\n      kioskOutBtn.className = 'mode-btn out-active';\n      kioskInBtn.className = 'mode-btn';\n      kioskHint.textContent = 'Auto Time-Out ready — hold an ID steady in front of the camera.';\n    });\n\n    async function compressImage(file, maxDim = 1200, quality = 0.8) {\n      try {\n        const url = URL.createObjectURL(file);\n        const img = new Image();\n        await new Promise((resolve, reject) => {\n          img.onload = resolve;\n          img.onerror = reject;\n          img.src = url;\n        });\n        URL.revokeObjectURL(url);\n        let { width, height } = img;\n        if (width > maxDim || height > maxDim) {\n          const scale = maxDim / Math.max(width, height);\n          width = Math.round(width * scale);\n          height = Math.round(height * scale);\n        }\n        const canvas = document.createElement('canvas');\n        canvas.width = width;\n        canvas.height = height;\n        canvas.getContext('2d').drawImage(img, 0, 0, width, height);\n        const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));\n        return blob || file;\n      } catch {\n        return file;\n      }\n    }\n\n    function startLiveTimer(startMs, label) {\n      clearInterval(tickTimer);\n      liveStatus.style.display = 'block';\n      liveStatus.className = '';\n      tickTimer = setInterval(() => {\n        const sec = ((Date.now() - startMs) / 1000).toFixed(1);\n        if (Number(sec) >= 5.0) {\n          liveStatus.className = 'lag';\n          liveStatus.textContent = 'Lagging — still waiting on server (' + sec + 's)...';\n        } else {\n          liveStatus.className = '';\n          liveStatus.textContent = label + ' (' + sec + 's)...';\n        }\n      }, 200);\n    }\n\n    function stopLiveTimer() {\n      clearInterval(tickTimer);\n      liveStatus.style.display = 'none';\n    }\n\n    async function submitBlob(blob, mode = 'in', fromKiosk = false) {\n      if (isSubmitting || !blob) return;\n      isSubmitting = true;\n      lastPreparedBlob = blob;\n      lastMode = mode;\n      const t0 = Date.now();\n      resultBox.style.display = 'none';\n      retryBtn.style.display = 'none';\n      scanNextBtn.style.display = 'none';\n      if (!fromKiosk) pickLabel.style.display = 'none';\n      startLiveTimer(t0, mode === 'out' ? 'Reading ID & timing out' : 'Uploading & reading ID');\n\n      const formData = new FormData();\n      formData.append('data', blob, 'id.jpg');\n      formData.append('mode', mode);\n      const ctrl = new AbortController();\n      const abortTimer = setTimeout(() => ctrl.abort(), 20000);\n\n      try {\n        const res = await fetch('/webhook/scan-id', { method: 'POST', body: formData, signal: ctrl.signal });\n        clearTimeout(abortTimer);\n        const raw = await res.text();\n        let data = {};\n        try { data = JSON.parse(raw); } catch { data = { message: raw || ('HTTP ' + res.status) }; }\n        const elapsed = ((Date.now() - t0) / 1000).toFixed(1) + 's';\n        stopLiveTimer();\n        resultBox.style.display = 'block';\n        if (data.event_name) eventPill.textContent = 'Event: ' + data.event_name;\n\n        if (data.status === 'checked_in') {\n          playTone('ok');\n          resultBox.className = 'ok';\n          resultBox.innerHTML = '<strong>Checked In!</strong> (' + elapsed + ')<br>' +\n            'ID: ' + esc(data.student_id) + '<br>Name: ' + esc(data.full_name) + '<br>Course: ' + esc(data.course);\n          addLog('TIME IN', 'b-ok', (data.full_name || data.student_id), elapsed + ' • ID ' + data.student_id);\n          if (!fromKiosk) { scanNextBtn.textContent = 'Scan Another ID'; scanNextBtn.style.display = 'block'; }\n        } else if (data.status === 'timed_out') {\n          playTone('ok');\n          resultBox.className = 'ok';\n          resultBox.innerHTML = '<strong>Timed Out!</strong> (' + elapsed + ')<br>' +\n            'ID: ' + esc(data.student_id) + '<br>Name: ' + esc(data.full_name) + '<br>Out: ' + esc(data.time_out);\n          addLog('TIME OUT', 'b-ok', (data.full_name || data.student_id), elapsed + ' • Out ' + (data.time_out || '').slice(11));\n        } else if (data.status === 'already_checked_in') {\n          playTone('warn');\n          resultBox.className = 'warn';\n          resultBox.innerHTML = '<strong>Already Checked In</strong> (' + elapsed + ')<br>' +\n            'ID: ' + esc(data.student_id) + '<br>Name: ' + esc(data.full_name) + '<br>Course: ' + esc(data.course);\n          addLog('ALREADY IN', 'b-warn', (data.full_name || data.student_id), elapsed + ' • ID ' + data.student_id);\n          if (!fromKiosk) { scanNextBtn.textContent = 'Scan Another ID'; scanNextBtn.style.display = 'block'; }\n        } else if (data.status === 'already_timed_out') {\n          playTone('warn');\n          resultBox.className = 'warn';\n          resultBox.innerHTML = '<strong>Already Timed Out</strong> (' + elapsed + ')<br>' +\n            'ID: ' + esc(data.student_id) + '<br>Name: ' + esc(data.full_name) + '<br>Out: ' + esc(data.time_out);\n          addLog('ALREADY OUT', 'b-warn', (data.full_name || data.student_id), elapsed + ' • Out ' + (data.time_out || '').slice(11));\n        } else if (data.status === 'not_checked_in') {\n          playTone('err');\n          resultBox.className = 'err';\n          resultBox.innerHTML = '<strong>Not Checked In Yet</strong> (' + elapsed + ')<br>' +\n            'ID: ' + esc(data.student_id) + '<br>' + esc(data.message || 'Check in first before timing out.');\n          addLog('NOT IN', 'b-err', 'ID ' + (data.student_id || '?'), elapsed + ' • Not checked in');\n        } else {\n          const hasText = Boolean((data.raw_text || '').trim());\n          if (!fromKiosk || hasText) {\n            playTone('err');\n            resultBox.className = 'err';\n            resultBox.innerHTML = '<strong>Scan Failed</strong> (' + elapsed + ')<br>' + esc(data.message || 'Could not read ID. Hold steady & closer.');\n            addLog('FAILED', 'b-err', 'Unreadable ID', elapsed + ' • ' + (data.message || 'HTTP ' + res.status));\n          } else {\n            resultBox.style.display = 'none';\n          }\n          if (!fromKiosk) { scanNextBtn.textContent = 'Retake Photo'; scanNextBtn.style.display = 'block'; }\n        }\n      } catch (err) {\n        clearTimeout(abortTimer);\n        stopLiveTimer();\n        playTone('err');\n        const elapsed = ((Date.now() - t0) / 1000).toFixed(1) + 's';\n        const msg = err.name === 'AbortError' ? 'Timed out after 20s' : err.message;\n        resultBox.style.display = 'block';\n        resultBox.className = 'err';\n        resultBox.textContent = 'Error (' + elapsed + '): ' + msg;\n        addLog(err.name === 'AbortError' ? 'TIMEOUT' : 'NET ERR', 'b-err', 'Upload Failed', elapsed + ' • ' + msg);\n        if (!fromKiosk) {\n          retryBtn.style.display = 'block';\n          scanNextBtn.textContent = 'Retake Photo';\n          scanNextBtn.style.display = 'block';\n        }\n      } finally {\n        isSubmitting = false;\n        if (fromKiosk) {\n          cooldownUntil = Date.now() + 4000;\n          kioskState = 'COOLDOWN';\n          prevGray = null;\n        }\n      }\n    }\n\n    function resetForNextScan() {\n      input.value = '';\n      lastPreparedBlob = null;\n      preview.style.display = 'none';\n      preview.removeAttribute('src');\n      resultBox.style.display = 'none';\n      retryBtn.style.display = 'none';\n      scanNextBtn.style.display = 'none';\n      pickLabel.style.display = 'block';\n      input.click();\n    }\n\n    scanNextBtn.addEventListener('click', resetForNextScan);\n    retryBtn.addEventListener('click', () => submitBlob(lastPreparedBlob, lastMode, false));\n    input.addEventListener('click', () => { input.value = ''; });\n    input.addEventListener('change', async () => {\n      const file = input.files[0];\n      if (!file) return;\n      preview.src = URL.createObjectURL(file);\n      preview.style.display = 'block';\n      liveStatus.style.display = 'block';\n      liveStatus.className = '';\n      liveStatus.textContent = 'Compressing photo...';\n      const blob = await compressImage(file);\n      await submitBlob(blob, 'in', false);\n    });\n\n    async function startKioskCamera() {\n      kioskHttpsWarn.style.display = 'none';\n      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {\n        kioskHttpsWarn.style.display = 'block';\n        kioskHttpsWarn.innerHTML = '<strong>Live camera blocked on HTTP.</strong> On this Android kiosk phone, open:<br>' +\n          '<code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code><br>' +\n          'Enable it, add <code>' + esc(window.location.origin) + '</code>, and tap <strong>Relaunch</strong>.';\n        kioskHint.textContent = 'Waiting for browser camera permission / Chrome flag...';\n        return;\n      }\n      if (kioskStream) return;\n      try {\n        kioskStream = await navigator.mediaDevices.getUserMedia({\n          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },\n          audio: false\n        });\n        kioskVideo.srcObject = kioskStream;\n        kioskPaused = false;\n        kioskToggleBtn.textContent = 'Pause Camera';\n        kioskHint.textContent = (kioskMode === 'out' ? 'Auto Time-Out' : 'Auto Time-In') + ' active — present an ID.';\n        startMotionLoop();\n      } catch (err) {\n        kioskHttpsWarn.style.display = 'block';\n        kioskHttpsWarn.innerHTML = '<strong>Camera error:</strong> ' + esc(err.message) + '<br>' +\n          'If on HTTP LAN, enable <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> for <code>' + esc(window.location.origin) + '</code>.';\n      }\n    }\n\n    function stopKioskCamera() {\n      clearInterval(kioskLoop);\n      kioskLoop = null;\n      if (kioskStream) {\n        kioskStream.getTracks().forEach((t) => t.stop());\n        kioskStream = null;\n      }\n      kioskVideo.srcObject = null;\n      prevGray = null;\n      kioskState = 'IDLE';\n    }\n\n    function captureVideoBlob(maxDim = 1200, quality = 0.82) {\n      const vw = kioskVideo.videoWidth;\n      const vh = kioskVideo.videoHeight;\n      if (!vw || !vh) return Promise.resolve(null);\n      const scale = Math.max(vw, vh) > maxDim ? maxDim / Math.max(vw, vh) : 1;\n      const c = document.createElement('canvas');\n      c.width = Math.round(vw * scale);\n      c.height = Math.round(vh * scale);\n      c.getContext('2d').drawImage(kioskVideo, 0, 0, c.width, c.height);\n      return new Promise((resolve) => c.toBlob(resolve, 'image/jpeg', quality));\n    }\n\n    function startMotionLoop() {\n      clearInterval(kioskLoop);\n      kioskState = 'IDLE';\n      prevGray = null;\n      stableFrames = 0;\n      kioskLoop = setInterval(async () => {\n        if (kioskPaused || isSubmitting || !kioskVideo.videoWidth) return;\n        if (kioskState === 'COOLDOWN') {\n          if (Date.now() < cooldownUntil) return;\n          kioskState = 'IDLE';\n          kioskHint.textContent = (kioskMode === 'out' ? 'Auto Time-Out' : 'Auto Time-In') + ' ready — present next ID.';\n        }\n        motionCtx.drawImage(kioskVideo, 0, 0, 64, 48);\n        const data = motionCtx.getImageData(0, 0, 64, 48).data;\n        const gray = new Uint8Array(64 * 48);\n        let diffSum = 0;\n        for (let i = 0, p = 0; i < data.length; i += 4, p++) {\n          const g = (data[i] * 3 + data[i + 1] * 6 + data[i + 2]) / 10;\n          gray[p] = g;\n          if (prevGray) diffSum += Math.abs(g - prevGray[p]);\n        }\n        const avgDiff = prevGray ? diffSum / gray.length : 0;\n        prevGray = gray;\n\n        if (kioskState === 'IDLE') {\n          if (avgDiff > 12) {\n            kioskState = 'SETTLING';\n            stableFrames = 0;\n            kioskHint.textContent = 'ID detected — hold steady...';\n          }\n        } else if (kioskState === 'SETTLING') {\n          if (avgDiff < 7) {\n            stableFrames++;\n            if (stableFrames >= 2) {\n              kioskHint.textContent = 'Capturing & scanning...';\n              const blob = await captureVideoBlob();\n              if (blob) await submitBlob(blob, kioskMode, true);\n            }\n          } else {\n            stableFrames = 0;\n          }\n        }\n      }, 400);\n    }\n\n    kioskToggleBtn.addEventListener('click', () => {\n      kioskPaused = !kioskPaused;\n      kioskToggleBtn.textContent = kioskPaused ? 'Resume Camera' : 'Pause Camera';\n      kioskHint.textContent = kioskPaused ? 'Camera paused.' : 'Ready — present an ID.';\n    });\n\n    kioskSnapBtn.addEventListener('click', async () => {\n      if (isSubmitting) return;\n      const blob = await captureVideoBlob();\n      if (blob) await submitBlob(blob, kioskMode, true);\n    });\n\n    function renderTimeoutRows(rows) {\n      if (!rows.length) {\n        toList.innerHTML = '<div class=\"muted\">No matching checked-in students found.</div>';\n        return;\n      }\n      toList.innerHTML = rows.map((r) =>\n        '<div class=\"to-item\">' +\n          '<div><strong>' + esc(r.full_name) + '</strong> <span class=\"muted\">(' + esc(r.student_id) + ')</span><br>' +\n          '<span class=\"muted\">' + esc(r.course) + ' • In: ' + esc(r.time_in) + '</span></div>' +\n          (r.time_out\n            ? '<span class=\"badge b-ok\">Out: ' + esc(r.time_out.slice(11)) + '</span>'\n            : '<button class=\"to-btn\" type=\"button\" onclick=\"doPhoneTimeout(\\'' + esc(r.student_id) + '\\')\">Time Out</button>') +\n        '</div>'\n      ).join('');\n    }\n\n    async function runTimeoutSearch() {\n      toStatus.textContent = 'Searching...';\n      try {\n        const res = await fetch('/webhook/search-student?q=' + encodeURIComponent(toSearch.value.trim()));\n        const data = await res.json();\n        if (data.event && data.event.name) eventPill.textContent = 'Event: ' + data.event.name;\n        toStatus.textContent = '';\n        renderTimeoutRows(data.rows || []);\n      } catch (err) {\n        toStatus.textContent = 'Search error: ' + err.message;\n      }\n    }\n\n    async function doPhoneTimeout(studentId) {\n      toStatus.textContent = 'Recording time out...';\n      try {\n        const res = await fetch('/webhook/timeout', {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({ student_id: studentId })\n        });\n        const data = await res.json();\n        playTone(data.status === 'timed_out' ? 'ok' : 'warn');\n        toStatus.textContent = (data.status === 'already_timed_out' ? 'Already timed out: ' : 'Timed out: ') + (data.full_name || studentId) + ' (' + (data.time_out || '') + ')';\n        await runTimeoutSearch();\n      } catch (err) {\n        toStatus.textContent = 'Time out failed: ' + err.message;\n      }\n    }\n\n    toSearch.addEventListener('input', () => {\n      clearTimeout(toTimer);\n      toTimer = setTimeout(runTimeoutSearch, 180);\n    });\n\n    refreshActiveEventAndList();\n  </script>\n</body>\n</html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Respond Scanner HTML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "scan-id",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000001",
+      "name": "Webhook Scan ID",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        360
+      ],
+      "webhookId": "aclc-scan-id"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ocr:8000/ocr",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "HTTP Request OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.raw_text || '';\nconst ocr_ms = $input.first().json.ocr_ms ?? null;\nconst lines = rawText\n  .split(/\\r?\\n/)\n  .map((l) => l.replace(/\\s+/g, ' ').trim())\n  .filter(Boolean);\n\nlet student_id = '';\nlet full_name = '';\nlet course = '';\n\nconst studentNoIdx = lines.findIndex((l) => /student\\s*no\\.?/i.test(l));\nif (studentNoIdx !== -1 && lines[studentNoIdx + 1]) {\n  const m = lines[studentNoIdx + 1].match(/\\b(\\d{6,15})\\b/);\n  if (m) student_id = m[1];\n}\nif (!student_id) {\n  for (const l of lines) {\n    const m = l.match(/^(\\d{8,15})$/);\n    if (m) {\n      student_id = m[1];\n      break;\n    }\n  }\n}\n\nconst nameLabelIdx = lines.findIndex((l) => /^name[:.]?$/i.test(l));\nif (nameLabelIdx > 0) {\n  full_name = lines[nameLabelIdx - 1];\n} else if (student_id) {\n  const idIdx = lines.findIndex((l) => l.includes(student_id));\n  if (idIdx !== -1 && lines[idIdx + 1] && !/^name$/i.test(lines[idIdx + 1])) {\n    full_name = lines[idIdx + 1];\n  }\n}\nfull_name = full_name.replace(/\\b([A-Za-z]\\.)([A-Za-z])/g, '$1 $2').trim();\n\nconst courseLabelIdx = lines.findIndex((l) => /^course[:.]?$/i.test(l));\nif (courseLabelIdx > 0) {\n  course = lines[courseLabelIdx - 1];\n} else {\n  const foundCourse = lines.find((l) =>\n    /^(BS|AB|BA|B\\.?S\\.?|ACT)\\b/i.test(l) ||\n    /COMPUTER SCIENCE|INFORMATION TECHNOLOGY|ACCOUNTANCY|BUSINESS|CRIMINOLOGY|HOSPITALITY|TOURISM|EDUCATION/i.test(l)\n  );\n  if (foundCourse) course = foundCourse;\n}\n\nconst now = new Date();\nconst date = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'Asia/Manila',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit'\n}).format(now);\n\nconst timestamp = new Intl.DateTimeFormat('sv-SE', {\n  timeZone: 'Asia/Manila',\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit',\n  hour12: false\n}).format(now);\n\nreturn [{\n  json: {\n    ocr_ok: Boolean(student_id),\n    ocr_ms,\n    student_id,\n    full_name,\n    course,\n    date,\n    timestamp,\n    raw_text: rawText\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000003",
+      "name": "Parse ACLC ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-ocr-ok",
+              "leftValue": "={{ $json.ocr_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000004",
+      "name": "IF OCR Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        920,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"ocr_failed\",\n  \"message\": \"Could not detect Student No. from the image. Please retake a clearer photo.\",\n  \"raw_text\": {{ JSON.stringify($json.raw_text) }}\n}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000005",
+      "name": "Respond OCR Failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ocr:8000/checkin",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ student_id: $json.student_id, full_name: $json.full_name, course: $json.course, timestamp: $json.timestamp, mode: $('Webhook Scan ID').item.json.body?.mode || 'in' }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000006",
+      "name": "HTTP Request Local Check-In",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ...$json, ocr_ms: $('Parse ACLC ID').item.json.ocr_ms }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000007",
+      "name": "Respond Check-In Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1420,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "search-student",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000001",
+      "name": "Webhook Search Student",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        920
+      ],
+      "webhookId": "aclc-search-student"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://ocr:8000/api/timeout/search?q={{ encodeURIComponent($json.query?.q || '') }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000002",
+      "name": "HTTP Request Search Student",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        920
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000003",
+      "name": "Respond Search Student",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        920
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "timeout",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000001",
+      "name": "Webhook Time Out",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        1120
+      ],
+      "webhookId": "aclc-timeout"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ocr:8000/api/timeout",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ student_id: $json.body?.student_id || $json.student_id || '' }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000002",
+      "name": "HTTP Request Time Out",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000003",
+      "name": "Respond Time Out",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000001",
+      "name": "Schedule Sync Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://ocr:8000/pending-sync",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000002",
+      "name": "HTTP Request Pending Sync",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-pending",
+              "leftValue": "={{ ($json.rows || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "IF Has Pending Rows",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "14a2DmpRdaMF14O352w1wgNuyfqlO2CZMdjudzSO8XKc",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000004",
+      "name": "Google Sheets Read Existing IDs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        680
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const pending = $('HTTP Request Pending Sync').first().json.rows || [];\nconst existingIds = new Set(\n  $input.all()\n    .map((item) => item.json && item.json['Student ID'] ? String(item.json['Student ID']).trim() : '')\n    .filter(Boolean)\n);\n\nreturn pending.map((row) => ({\n  json: {\n    event_id: row.event_id,\n    student_id: row.student_id,\n    full_name: row.full_name,\n    course: row.course,\n    timestamp: row.timestamp,\n    already_in_sheet: existingIds.has(String(row.student_id).trim())\n  }\n}));"
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000005",
+      "name": "Code Filter New Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-already-sheet",
+              "leftValue": "={{ $json.already_in_sheet }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000006",
+      "name": "IF Already In Sheet",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14a2DmpRdaMF14O352w1wgNuyfqlO2CZMdjudzSO8XKc",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Student ID": "={{ $json.student_id }}",
+            "Student Name": "={{ $json.full_name }}",
+            "Course": "={{ $json.course }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Student ID",
+              "displayName": "Student ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Student Name",
+              "displayName": "Student Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000007",
+      "name": "Google Sheets Append Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1660,
+        780
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ocr:8000/mark-synced",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ items: [{ event_id: $('IF Already In Sheet').item.json.event_id, student_id: $('IF Already In Sheet').item.json.student_id }] }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000008",
+      "name": "HTTP Request Mark Synced",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        680
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Scanner UI": {
+      "main": [
+        [
+          {
+            "node": "Respond Scanner HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Scan ID": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request OCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request OCR": {
+      "main": [
+        [
+          {
+            "node": "Parse ACLC ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse ACLC ID": {
+      "main": [
+        [
+          {
+            "node": "IF OCR Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF OCR Valid": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Local Check-In",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond OCR Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request Local Check-In": {
+      "main": [
+        [
+          {
+            "node": "Respond Check-In Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Search Student": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Search Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request Search Student": {
+      "main": [
+        [
+          {
+            "node": "Respond Search Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Time Out": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Time Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request Time Out": {
+      "main": [
+        [
+          {
+            "node": "Respond Time Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Sync Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Pending Sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request Pending Sync": {
+      "main": [
+        [
+          {
+            "node": "IF Has Pending Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Has Pending Rows": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets Read Existing IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Read Existing IDs": {
+      "main": [
+        [
+          {
+            "node": "Code Filter New Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Filter New Rows": {
+      "main": [
+        [
+          {
+            "node": "IF Already In Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Already In Sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Mark Synced",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets Append Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Append Row": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request Mark Synced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

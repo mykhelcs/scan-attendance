@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACLC Attendance — Officer Setup Guide</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 20px; background: #0f172a; color: #f8fafc; line-height: 1.5; }
+    .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 20px 22px; border: 1px solid #334155; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; color: #e2e8f0; display: flex; align-items: center; gap: 10px; }
+    .step-num { width: 28px; height: 28px; border-radius: 999px; background: #2563eb; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; flex-shrink: 0; }
+    .muted { color: #94a3b8; font-size: 0.9rem; }
+    ol, ul { margin: 8px 0 0; padding-left: 20px; color: #cbd5e1; font-size: 0.94rem; }
+    li { margin-bottom: 8px; }
+    code, pre { background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #93c5fd; font-size: 0.86rem; }
+    code { padding: 2px 7px; word-break: break-all; }
+    pre { padding: 10px 12px; margin: 8px 0 0; overflow-x: auto; }
+    button, a.btn-link { font-size: 0.9rem; border-radius: 10px; border: 0; padding: 9px 14px; cursor: pointer; font-weight: 600; background: #2563eb; color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    button:hover, a.btn-link:hover { background: #1d4ed8; }
+    button.gray, a.btn-link.gray { background: #334155; }
+    button.gray:hover, a.btn-link.gray:hover { background: #475569; }
+    .url-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+    .tabs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+    .mini { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; }
+    .mini strong { display: block; margin-bottom: 4px; color: #f8fafc; font-size: 0.94rem; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #14532d; border: 1px solid #22c55e; color: #f8fafc; padding: 10px 14px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card row">
+      <div>
+        <h1>Officer Setup &amp; Quick Guide</h1>
+        <div class="muted" style="margin-top:4px;">Step-by-step setup for host laptop and 4 co-officer phones</div>
+      </div>
+      <div class="row">
+        <a class="btn-link" href="/">← Back to Dashboard</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">1</span>Host Laptop Setup (Once Per Session)</h2>
+      <ol>
+        <li>Turn on <strong>Windows Mobile Hotspot</strong> (Settings → Network &amp; internet → Mobile hotspot → <strong>On</strong>).</li>
+        <li>Make sure Docker containers are running (or run <code>start-attendance.ps1</code> in PowerShell):
+          <pre>cd C:\Users\ghjgjhgjgjg\Documents\SCHOOL\scan-attendance
+powershell -ExecutionPolicy Bypass -File .\start-attendance.ps1</pre>
+        </li>
+        <li>Open the <a href="/" style="color:#93c5fd;">Server Dashboard</a>, create today's event (or pick an existing one), and make sure it is marked <strong>Active</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">2</span>Connect Co-Officer Phones (4 Phones)</h2>
+      <ol>
+        <li>Connect each phone to your laptop's <strong>Mobile Hotspot Wi-Fi</strong>.</li>
+        <li>Open Chrome on each phone and visit this Scanner URL (bookmark or <strong>Add to Home screen</strong>):</li>
+      </ol>
+      <div class="url-box">
+        <code id="scannerUrl">http://192.168.137.1:5678/webhook/scanner</code>
+        <button type="button" onclick="copyText('scannerUrl', 'Scanner URL copied!')">Copy URL</button>
+      </div>
+      <div class="tabs-grid">
+        <div class="mini">
+          <strong>Time In (Photo Scan)</strong>
+          <span class="muted">No setup needed. Tap <em>Take / Upload ID Photo</em>, snap the ID, and it auto-submits with a live progress timer and scan log below.</span>
+        </div>
+        <div class="mini">
+          <strong>Time Out (Fast Search)</strong>
+          <span class="muted">Type a student's surname or ID and tap <em>Time Out</em> in 1 second — no photo needed.</span>
+        </div>
+        <div class="mini">
+          <strong>Kiosk Auto (Hands-Free)</strong>
+          <span class="muted">Mount a phone on a stand; it detects IDs automatically and chimes on Time-In or Time-Out.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">3</span>Hands-Free Kiosk Setup (One-Time on Static Android Phone)</h2>
+      <div class="muted">Live camera streaming over HTTP hotspot requires one Chrome flag change on the dedicated kiosk phone:</div>
+      <ol>
+        <li>In Android Chrome on the static phone, open:
+          <div class="url-box">
+            <code id="flagUrl">chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>
+            <button class="gray" type="button" onclick="copyText('flagUrl', 'Chrome flag URL copied!')">Copy Flag</button>
+          </div>
+        </li>
+        <li>Set it to <strong>Enabled</strong> and paste this exact origin into the text box:
+          <div class="url-box">
+            <code id="originUrl">http://192.168.137.1:5678</code>
+            <button type="button" onclick="copyText('originUrl', 'Origin copied!')">Copy Origin</button>
+          </div>
+        </li>
+        <li>Tap <strong>Relaunch</strong>, reopen the Scanner URL, tap the <strong>Kiosk Auto</strong> tab, and choose <strong>Auto Time-In</strong> or <strong>Auto Time-Out</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">4</span>After the Event &amp; CSV Export</h2>
+      <ul>
+        <li>Open the <a href="/" style="color:#93c5fd;">Server Dashboard</a>, select the event, and click <strong>Download .CSV</strong> (saved on the laptop under <code>data/events/&lt;event&gt;.csv</code>).</li>
+        <li>Whenever the laptop has internet, new check-ins also sync automatically to your Google Sheet every 30 seconds.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const host = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? '192.168.137.1'
+      : window.location.hostname;
+    const origin = 'http://' + host + ':5678';
+    document.getElementById('originUrl').textContent = origin;
+    document.getElementById('scannerUrl').textContent = origin + '/webhook/scanner';
+
+    async function copyText(id, msg) {
+      const text = document.getElementById(id).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(msg);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(msg);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 2500);
+    }
+  </script>
+</body>
+</html>
